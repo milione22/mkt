@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест: Ввод формул МКТ</title>
+    
+    <script src="https://unpkg.com/mathlive"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --correct: #10b981;
+            --wrong: #ef4444;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 800px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 { font-size: 20px; margin: 0; color: var(--primary); }
+
+        .progress {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 600;
+            background: #f1f5f9;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            min-height: 54px;
+        }
+
+        math-field {
+            width: 100%;
+            min-height: 60px;
+            font-size: 24px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            box-sizing: border-box;
+            background-color: #f8fafc;
+            transition: border-color 0.2s;
+        }
+
+        math-field:focus-within { border-color: var(--primary); outline: none; background-color: #fff; }
+
+        .custom-keyboard {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .kb-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 35px;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .kb-btn:hover { background: #e2e8f0; border-color: #94a3b8; }
+        .kb-btn:active { background: #cbd5e1; }
+
+        .explanation {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            border-radius: 6px;
+            font-size: 15px;
+            line-height: 1.5;
+            color: #78350f;
+        }
+
+        .explanation.correct-box { background-color: #ecfdf5; border-left-color: var(--correct); color: #065f46; }
+        .explanation.wrong-box { background-color: #fef2f2; border-left-color: var(--wrong); color: #991b1b; }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 25px;
+        }
+        .btn:hover { background-color: var(--primary-hover); }
+
+        .result { display: none; text-align: center; padding: 20px; }
+        .result h2 { color: var(--primary); margin-bottom: 15px; }
+        .result p { font-size: 20px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="header">
+        <h1>Ввод формул МКТ</h1>
+        <div class="progress" id="progress">Вопрос 1</div>
+    </div>
+    
+    <div id="quiz-content">
+        <div class="question-text" id="question-text"></div>
+        <math-field id="formula-input" virtual-keyboard-mode="manual"></math-field>
+        
+        <div class="custom-keyboard">
+            <button class="kb-btn" data-cmd="\frac{#@}{#?}">a/b (Дробь)</button>
+            <button class="kb-btn" data-cmd="^2">x² (Квадрат)</button>
+            <button class="kb-btn" data-cmd="\sqrt{#@}">√ (Корень)</button>
+            <button class="kb-btn" data-cmd="\overline{#@}">x̄ (Черта)</button>
+            <button class="kb-btn" data-cmd="\vec{#@}">v⃗ (Вектор)</button>
+            <button class="kb-btn" data-cmd="\cdot">· (Умножить)</button>
+            <button class="kb-btn" data-cmd="=">=</button>
+            <button class="kb-btn" data-cmd="p">p</button>
+            <button class="kb-btn" data-cmd="V">V</button>
+            <button class="kb-btn" data-cmd="T">T</button>
+            <button class="kb-btn" data-cmd="m">m</button>
+            <button class="kb-btn" data-cmd="n">n</button>
+            <button class="kb-btn" data-cmd="N">N</button>
+            <button class="kb-btn" data-cmd="k">k</button>
+            <button class="kb-btn" data-cmd="R">R</button>
+            <button class="kb-btn" data-cmd="\mu">μ (мю)</button>
+            <button class="kb-btn" data-cmd="\rho">ρ (ро)</button>
+            <button class="kb-btn" data-cmd="m_0">m₀</button>
+            <button class="kb-btn" data-cmd="N_A">N_A</button>
+            <button class="kb-btn" data-cmd="E">E</button>
+            <button class="kb-btn" data-cmd="\nu">ν (ню)</button>
+            <button class="kb-btn" data-cmd="v">v</button>
+        </div>
+
+        <div class="explanation" id="explanation"></div>
+        <button class="btn" id="action-btn" onclick="handleAction()">Проверить ответ</button>
+    </div>
+
+    <div class="result" id="result-box">
+        <h2>Тест завершен!</h2>
+        <p id="score-text"></p>
+        <button class="btn" onclick="restartQuiz()">Пройти заново</button>
+    </div>
+</div>
+
+<script>
+    const allQuestions = [
+        {
+            question: 'Запишите <b>основное уравнение МКТ</b> (через массу молекулы, концентрацию и средний квадрат скорости):',
+            correctFormula: 'p = (1/3) * m0 * n * v^2',
+            displayAnswer: 'p = \\frac{1}{3} m_0 n \\overline{v^2}',
+            explanation: 'На рукописном фото: $p = \\frac{1}{3} m_0 n \\overline{v^2}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу среднего квадрата скорости ($\\overline{v^2}$) через постоянную Больцмана (k), температуру (T) и массу молекулы ($m_0$):',
+            correctFormula: 'v^2 = (3 * k * T) / m0',
+            displayAnswer: '\\overline{v^2} = \\frac{3kT}{m_0}',
+            explanation: 'На рукописном фото: $\\overline{v^2} = \\frac{3kT}{m_0}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите следствие из основного уравнения МКТ, где давление выражается через <b>плотность ($\\rho$)</b> и средний квадрат скорости:',
+            correctFormula: 'p = (1/3) * rho * v^2',
+            displayAnswer: 'p = \\frac{1}{3} \\rho \\overline{v^2}',
+            explanation: 'На рукописном фото: $p = \\frac{1}{3} \\rho \\overline{v^2}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите следствие из основного уравнения МКТ, где давление выражается через <b>концентрацию ($n$)</b> и <b>среднюю кинетическую энергию ($\\overline{E}$)</b>:',
+            correctFormula: 'p = (2/3) * n * E',
+            displayAnswer: 'p = \\frac{2}{3} n \\overline{E}',
+            explanation: 'На рукописном фото: $p = \\frac{2}{3} n \\overline{E}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу связи давления, концентрации и температуры:',
+            correctFormula: 'p = n * k * T',
+            displayAnswer: 'p = nkT',
+            explanation: 'Из конспекта: $p = nkT$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>количества вещества ($\\nu$)</b> через число частиц ($N$) и число Авогадро ($N_A$):',
+            correctFormula: 'nu = N / NA',
+            displayAnswer: '\\nu = \\frac{N}{N_A}',
+            explanation: 'В таблице на стр. 36: $\\nu = \\frac{N}{N_A}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>молярной массы ($\\mu$)</b> через количество вещества ($\\nu$) и массу ($m$):',
+            correctFormula: 'mu = m / nu',
+            displayAnswer: '\\mu = \\frac{m}{\\nu}',
+            explanation: 'В таблице на стр. 36: $\\mu = \\frac{m}{\\nu}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>молярной массы ($\\mu$)</b> через массу одной молекулы ($m_0$) и число Авогадро ($N_A$):',
+            correctFormula: 'mu = m0 * NA',
+            displayAnswer: '\\mu = m_0 \\cdot N_A',
+            explanation: 'В таблице на стр. 36: $\\mu = m_0 \\cdot N_A$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>массы одной частицы ($m_0$)</b> через массу ($m$) и число частиц ($N$):',
+            correctFormula: 'm0 = m / N',
+            displayAnswer: 'm_0 = \\frac{m}{N}',
+            explanation: 'В таблице на стр. 36: $m_0 = \\frac{m}{N}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>массы одной частицы ($m_0$)</b> через молярную массу ($\\mu$) и число Авогадро ($N_A$):',
+            correctFormula: 'm0 = mu / NA',
+            displayAnswer: 'm_0 = \\frac{\\mu}{N_A}',
+            explanation: 'В таблице на стр. 36: $m_0 = \\frac{\\mu}{N_A}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>числа частиц ($N$)</b> через количество вещества ($\\nu$) и число Авогадро ($N_A$):',
+            correctFormula: 'N = nu * NA',
+            displayAnswer: 'N = \\nu \\cdot N_A',
+            explanation: 'В таблице на стр. 36: $N = \\nu \\cdot N_A$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>концентрации ($n$)</b> через число частиц ($N$) и объем ($V$):',
+            correctFormula: 'n = N / V',
+            displayAnswer: 'n = \\frac{N}{V}',
+            explanation: 'В таблице на стр. 36: $n = \\frac{N}{V}$.',
+            isText: false
+        },
+        {
+            question: 'Запишите формулу <b>относительной молекулярной массы ($Mr$)</b> через молярную массу ($\\mu$):',
+            correctFormula: 'Mr = mu / 10^(-3)',
+            displayAnswer: 'Mr = \\frac{\\mu}{10^{-3}}',
+            explanation: 'Из таблицы: $\\mu = Mr \\cdot 10^{-3}$. Следовательно, $Mr = \\frac{\\mu}{10^{-3}}$.',
+            isText: false
+        },
+        {
+            question: 'Согласно таблице (стр. 37), какое явление доказывает <b>I положение МКТ</b> (наличие промежутков между частицами)?',
+            options: ['Броуновское движение', 'Диффузия', 'Испарение жидкостей', 'Фотографии туннельного микроскопа'],
+            correct: 2,
+            explanation: 'В рамке «Опытные обоснования: I положение» указаны: крошение, испарение, смешивание, фото микроскопа. Испарение — пример.',
+            isText: true
+        },
+        {
+            question: 'Согласно таблице на стр. 37, как быстро проходит <b>диффузия в жидкостях</b>?',
+            options: ['Проходит очень медленно (годы)', 'Проходит быстро (минуты)', 'Проходит медленно (минуты — часы)', 'Мгновенно'],
+            correct: 2,
+            explanation: 'В таблице на стр. 37 указано: в жидкостях — медленно (мин. — часы).',
+            isText: true
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+    let mathField;
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initMathField() {
+        mathField = document.getElementById('formula-input');
+        mathField.setOptions({
+            virtualKeyboardMode: 'manual',
+            smartFence: false,
+            mathVirtualKeyboardPolicy: 'manual'
+        });
+
+        document.querySelectorAll('.kb-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (isAnswered) return;
+                const cmd = btn.getAttribute('data-cmd');
+                mathField.insert(cmd);
+                mathField.focus();
+            });
+        });
+    }
+
+    function initQuiz() {
+        currentQuestions = shuffleArray([...allQuestions]);
+        currentIndex = 0;
+        score = 0;
+        document.getElementById('result-box').style.display = 'none';
+        document.getElementById('quiz-content').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        isAnswered = false;
+        const q = currentQuestions[currentIndex];
+        document.getElementById('progress').innerText = `Вопрос ${currentIndex + 1} из ${currentQuestions.length}`;
+        
+        const questionText = document.getElementById('question-text');
+        questionText.innerHTML = q.question;
+        
+        const mathFieldEl = document.getElementById('formula-input');
+        const keyboardEl = document.querySelector('.custom-keyboard');
+        
+        const oldOptions = document.getElementById('options-container');
+        if (oldOptions) oldOptions.remove();
+
+        if (q.isText) {
+            if (mathFieldEl) mathFieldEl.style.display = 'none';
+            if (keyboardEl) keyboardEl.style.display = 'none';
+            
+            const optionsContainer = document.createElement('div');
+            optionsContainer.id = 'options-container';
+            optionsContainer.style.cssText = 'display:flex; flex-direction:column; gap:12px;';
+            
+            q.options.forEach((opt, i) => {
+                const label = document.createElement('label');
+                label.className = 'option';
+                label.style.cssText = 'display:flex; align-items:center; padding:15px 20px; background:white; border:2px solid var(--border); border-radius:10px; cursor:pointer; font-size:16px; transition:all 0.2s;';
+                
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'answer';
+                input.value = i;
+                input.dataset.correct = (i === q.correct);
+                input.style.cssText = 'margin-right:15px; transform:scale(1.2);';
+                
+                const span = document.createElement('span');
+                span.innerHTML = opt;
+                
+                label.appendChild(input);
+                label.appendChild(span);
+                optionsContainer.appendChild(label);
+            });
+            questionText.parentNode.insertBefore(optionsContainer, mathFieldEl);
+        } else {
+            if (mathFieldEl) {
+                mathFieldEl.style.display = 'block';
+                mathFieldEl.value = '';
+                mathFieldEl.disabled = false;
+                mathFieldEl.focus();
+            }
+            if (keyboardEl) keyboardEl.style.display = 'flex';
+        }
+
+        const expl = document.getElementById('explanation');
+        expl.style.display = 'none';
+        expl.className = 'explanation';
+        document.getElementById('action-btn').innerText = 'Проверить ответ';
+        
+        if (window.MathJax) MathJax.typesetPromise([questionText]).catch(err => console.log(err));
+    }
+
+    // --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ПРОВЕРКИ ---
+    function checkFormula(userInput, correctFormula) {
+        if (!userInput || userInput.trim() === '') return false;
+
+        try {
+            // 1. Очистка от LaTeX-мусора
+            let latex = userInput
+                .replace(/\\overline\{(.+?)\}/g, '$1')
+                .replace(/\\vec\{(.+?)\}/g, '$1')
+                .replace(/\\left|\\right/g, '')
+                .replace(/\\cdot/g, '*');
+
+            // 2. Извлекаем части уравнения
+            let userLHS = latex, userRHS = '';
+            const eqIndex = latex.indexOf('=');
+            if (eqIndex !== -1) {
+                userLHS = latex.substring(0, eqIndex);
+                userRHS = latex.substring(eqIndex + 1);
+            }
+
+            let correctLHS = correctFormula, correctRHS = '';
+            const corrEqIndex = correctFormula.indexOf('=');
+            if (corrEqIndex !== -1) {
+                correctLHS = correctFormula.substring(0, corrEqIndex);
+                correctRHS = correctFormula.substring(corrEqIndex + 1);
+            }
+
+            // 3. Нормализация строки (агрессивная)
+            const normalize = (str) => {
+                return str
+                    .replace(/\s+/g, '')
+                    .replace(/\\mu/g, 'mu')
+                    .replace(/\\nu/g, 'nu')
+                    .replace(/\\rho/g, 'rho')
+                    .replace(/\\pi/g, 'pi')
+                    .replace(/\\frac\{(.+?)\}\{(.+?)\}/g, '(($1)/($2))')
+                    .replace(/[{}]/g, '')
+                    .replace(/_/g, '') // убираем индексы
+                    .replace(/\\/g, ''); // убираем оставшиеся слэши
+            };
+
+            // 4. Упрощение
+            const simplifyPart = (part) => {
+                if (!part) return '';
+                let cleanPart = normalize(part);
+                const parsed = math.parse(cleanPart);
+                return math.simplify(parsed).toString();
+            };
+
+            const simUserLHS = simplifyPart(userLHS);
+            const simUserRHS = simplifyPart(userRHS);
+            const simCorrLHS = simplifyPart(correctLHS);
+            const simCorrRHS = simplifyPart(correctRHS);
+
+            // 5. Сравнение
+            const check1 = (simUserLHS === simCorrLHS && simUserRHS === simCorrRHS);
+            const check2 = (simUserLHS === simCorrRHS && simUserRHS === simCorrLHS);
+
+            return check1 || check2;
+
+        } catch (e) {
+            console.error("Ошибка сравнения:", e);
+            // Фоллбэк: сравнение "сырых" строк без пробелов, скобок, LaTeX-команд
+            const cleanStr = (s) => s.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+            return cleanStr(userInput) === cleanStr(correctFormula);
+        }
+    }
+
+    function handleAction() {
+        const btn = document.getElementById('action-btn');
+        const q = currentQuestions[currentIndex];
+        
+        if (isAnswered) {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) loadQuestion();
+            else showResults();
+            return;
+        }
+
+        let isCorrect = false;
+
+        if (q.isText) {
+            const selectedInput = document.querySelector('input[name="answer"]:checked');
+            if (!selectedInput) { alert('Пожалуйста, выберите вариант ответа!'); return; }
+            isCorrect = selectedInput.dataset.correct === 'true';
+            
+            document.querySelectorAll('.option').forEach(opt => {
+                const input = opt.querySelector('input');
+                input.disabled = true;
+                opt.style.cursor = 'default';
+                if (input.dataset.correct === 'true') {
+                    opt.style.borderColor = 'var(--correct)';
+                    opt.style.backgroundColor = '#ecfdf5';
+                } else if (input.checked) {
+                    opt.style.borderColor = 'var(--wrong)';
+                    opt.style.backgroundColor = '#fef2f2';
+                }
+            });
+        } else {
+            const userInput = mathField.value;
+            if (!userInput || userInput.trim() === '') { alert('Пожалуйста, введите формулу!'); return; }
+            mathField.disabled = true;
+            isCorrect = checkFormula(userInput, q.correctFormula);
+        }
+
+        isAnswered = true;
+        if (isCorrect) score++;
+
+        const expl = document.getElementById('explanation');
+        expl.style.display = 'block';
+        expl.className = isCorrect ? 'explanation correct-box' : 'explanation wrong-box';
+        
+        let html = isCorrect ? `<b>Верно!</b><br>` : `<b>Ошибка.</b><br>`;
+        if (!q.isText) html += `Правильный ответ: $${q.displayAnswer}$<br><br>`;
+        html += q.explanation;
+        expl.innerHTML = html;
+        
+        if (window.MathJax) MathJax.typesetPromise([expl]).catch(err => console.log(err));
+        btn.innerText = currentIndex === currentQuestions.length - 1 ? 'Показать результаты' : 'Следующий вопрос';
+    }
+
+    function showResults() {
+        document.getElementById('quiz-content').style.display = 'none';
+        document.getElementById('result-box').style.display = 'block';
+        const percentage = Math.round((score / currentQuestions.length) * 100);
+        let message = percentage === 100 ? '🏆 Идеально!' : percentage >= 80 ? '👍 Отличный результат!' : percentage >= 50 ? '📚 Хорошо, стоит повторить.' : '📖 Нужно повторить материал.';
+        document.getElementById('score-text').innerHTML = `Вы ответили правильно на <b>${score}</b> из <b>${currentQuestions.length}</b> вопросов (${percentage}%).<br><br>${message}`;
+    }
+
+    function restartQuiz() { initQuiz(); }
+
+    window.onload = () => {
+        if (window.customElements) {
+            customElements.whenDefined('math-field').then(() => {
+                initMathField();
+                initQuiz();
+            });
+        } else {
+            setTimeout(() => { initMathField(); initQuiz(); }, 1000);
+        }
+    };
+</script>
+
+<script>
+    window.MathJax = {
+        tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+        svg: { fontCache: 'global' }
+    };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</body>
+</html>
